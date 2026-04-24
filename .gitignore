@@ -1,0 +1,38 @@
+# Sensitive files - NEVER commit these
+.env
+serviceAccountKey.json
+*.json.key
+
+# Firebase
+google-services.json
+GoogleService-Info.plist
+lib/firebase_options.dart
+.firebase/
+firebase-debug.log
+
+# Flutter
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.g.dart
+
+# Node.js
+node_modules/
+dist/
+*.log
+
+# Android
+*.keystore
+*.jks
+local.properties
+android/key.properties
+
+# IDE
+.idea/
+.vscode/settings.json
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "604756208107",
+    "project_id": "ghost-net-tracker",
+    "storage_bucket": "ghost-net-tracker.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:604756208107:android:13493b75292863eab7d1ae",
+        "android_client_info": {
+          "package_name": "com.ghostnettracker.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC2GNPNbdW7SBjHQhot76YXmQ5nPTi3q1c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

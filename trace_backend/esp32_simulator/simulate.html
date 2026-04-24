@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRACE ESP32 Simulator</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #080E1A;
+            color: #E8F4FD;
+            margin: 0;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            color: #00D9FF;
+            text-shadow: 0 0 10px rgba(0, 217, 255, 0.5);
+        }
+        .container {
+            background-color: #0D1B2A;
+            border: 1px solid #1E3A52;
+            border-radius: 16px;
+            padding: 30px;
+            width: 100%;
+            max-width: 600px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        .device {
+            background-color: #142840;
+            border: 1px solid #1A3045;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .device-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .device-id {
+            font-weight: bold;
+            color: #7FA8C9;
+        }
+        .status {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status.active { background-color: rgba(0, 230, 118, 0.2); color: #00E676; }
+        .status.drifting { background-color: rgba(255, 179, 0, 0.2); color: #FFB300; }
+        .status.lost { background-color: rgba(255, 77, 109, 0.2); color: #FF4D6D; }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .data-point {
+            background-color: #080E1A;
+            padding: 10px;
+            border-radius: 8px;
+        }
+        .data-label {
+            font-size: 11px;
+            color: #7FA8C9;
+            margin-bottom: 4px;
+        }
+        .data-value {
+            font-size: 16px;
+            font-weight: bold;
+            color: #E8F4FD;
+        }
+        button {
+            background-color: #00D9FF;
+            color: black;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            background-color: #00B3CC;
+            box-shadow: 0 0 15px rgba(0, 217, 255, 0.4);
+        }
+        button.stop {
+            background-color: transparent;
+            border: 2px solid #FF4D6D;
+            color: #FF4D6D;
+            margin-top: 15px;
+        }
+        button.stop:hover {
+            background-color: rgba(255, 77, 109, 0.1);
+            box-shadow: 0 0 15px rgba(255, 77, 109, 0.4);
+        }
+        #log {
+            margin-top: 20px;
+            background-color: #040911;
+            padding: 15px;
+            border-radius: 8px;
+            height: 150px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            color: #3D5A73;
+        }
+        .log-entry { margin-bottom: 5px; }
+        .log-entry.sent { color: #00E676; }
+        .log-entry.error { color: #FF4D6D; }
+    </style>
+</head>
+<body>
+
+    <h1>TRACE IoT Simulator</h1>
+    
+    <div class="container">
+        <label style="color: #7FA8C9; font-size: 12px;">Backend API URL</label>
+        <input type="text" id="apiUrl" value="http://localhost:3000" style="width: calc(100% - 22px); padding: 10px; margin-top: 5px; margin-bottom: 20px; background: #080E1A; border: 1px solid #1E3A52; color: #E8F4FD; border-radius: 8px;">
+
+        <div class="device" id="device1">
+            <div class="device-header">
+                <div>
+                    <div style="color: #E8F4FD;">Net 1 (Safe)</div>
+                    <div class="device-id">AA:BB:CC:DD:EE:01</div>
+                </div>
+                <div class="status active">ACTIVE</div>
+            </div>
+            <div class="grid">
+                <div class="data-point">
+                    <div class="data-label">Coordinates</div>
+                    <div class="data-value" id="coords1">13.0827, 80.2707</div>
+                </div>
+                <div class="data-point">
+                    <div class="data-label">Battery & Signal</div>
+                    <div class="data-value" id="stats1">95% | -65 dBm</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="device" id="device2">
+            <div class="device-header">
+                <div>
+                    <div style="color: #E8F4FD;">Net 2 (Drifting scenario)</div>
+                    <div class="device-id">AA:BB:CC:DD:EE:02</div>
+                </div>
+                <div class="status drifting" id="statusindicator2">DRIFTING</div>
+            </div>
+            <div class="grid">
+                <div class="data-point">
+                    <div class="data-label">Coordinates</div>
+                    <div class="data-value" id="coords2">13.0900, 80.2800</div>
+                </div>
+                <div class="data-point">
+                    <div class="data-label">Battery & Signal</div>
+                    <div class="data-value" id="stats2">45% | -80 dBm</div>
+                </div>
+            </div>
+        </div>
+
+        <button id="startBtn" onclick="startSimulation()">Start Simulation</button>
+        <button id="stopBtn" class="stop" onclick="stopSimulation()" style="display: none;">Stop Simulation</button>
+        <button class="stop" onclick="triggerDriftEvent()" style="margin-top: 10px; border-color: #FFB300; color: #FFB300;">Simulate Rapid Drift (Net 2)</button>
+
+        <div id="log">System ready. Enter Backend URL and click Start.</div>
+    </div>
+
+    <script>
+        let intervalId;
+        
+        // Device States
+        const device1 = {
+            id: 'AA:BB:CC:DD:EE:01',
+            lat: 13.0827,
+            lng: 80.2707,
+            battery: 95,
+            signal: -65,
+            rope: 98,
+            water: true
+        };
+
+        const device2 = {
+            id: 'AA:BB:CC:DD:EE:02',
+            lat: 13.0900,
+            lng: 80.2800,
+            battery: 45,
+            signal: -80,
+            rope: 75,
+            water: true,
+            isDrifting: false
+        };
+
+        function log(msg, type = 'normal') {
+            const logEl = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            const time = new Date().toLocaleTimeString();
+            entry.innerText = `[${time}] ${msg}`;
+            logEl.prepend(entry);
+        }
+
+        async function sendData(device, updateUI) {
+            const url = document.getElementById('apiUrl').value;
+            const endpoint = `${url}/devices/${device.id}/location`;
+            
+            // Random variation to simulate GPS jitter
+            if(device.isDrifting) {
+                // Large movement for Net 2 if drifting
+                device.lat -= 0.0005; // moving south
+                device.lng += 0.0008; // moving east
+                device.battery = Math.max(0, device.battery - 1);
+                device.rope = Math.max(0, device.rope - 5);
+            } else {
+                // Normal anchor jitter
+                device.lat += (Math.random() - 0.5) * 0.0001;
+                device.lng += (Math.random() - 0.5) * 0.0001;
+                // Slow battery drain
+                if(Math.random() > 0.8) device.battery -= 1;
+            }
+
+            const payload = {
+                latitude: parseFloat(device.lat.toFixed(5)),
+                longitude: parseFloat(device.lng.toFixed(5)),
+                altitude: 0,
+                accuracy: 5 + Math.random() * 5,
+                timestamp: Date.now(),
+                batteryLevel: device.battery,
+                signal: device.signal + Math.floor((Math.random() - 0.5) * 5),
+                waterDetected: device.water,
+                ropeStrength: Math.max(0, parseFloat((device.rope - Math.random()).toFixed(1)))
+            };
+
+            updateUI(payload);
+
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (res.ok) {
+                    log(`Sent data for ${device.id.substr(-2)}`, 'sent');
+                } else {
+                    log(`API Error for ${device.id.substr(-2)}: ${res.status}`, 'error');
+                }
+            } catch (error) {
+                log(`Connection failed: ${error.message}`, 'error');
+            }
+        }
+
+        function triggerDriftEvent() {
+            device2.isDrifting = true;
+            document.getElementById('statusindicator2').classList.remove('drifting');
+            document.getElementById('statusindicator2').classList.add('lost');
+            document.getElementById('statusindicator2').innerText = 'LOST / RAPID DRIFT';
+            log('⚠️ Net 2 rapid drift sequence initiated!', 'error');
+        }
+
+        function updateDevice1(data) {
+            document.getElementById('coords1').innerText = `${data.latitude}, ${data.longitude}`;
+            document.getElementById('stats1').innerText = `${data.batteryLevel}% | ${data.signal} dBm | Rope ${data.ropeStrength}%`;
+        }
+
+        function updateDevice2(data) {
+            document.getElementById('coords2').innerText = `${data.latitude}, ${data.longitude}`;
+            document.getElementById('stats2').innerText = `${data.batteryLevel}% | ${data.signal} dBm | Rope ${data.ropeStrength}%`;
+        }
+
+        function simulationTick() {
+            sendData(device1, updateDevice1);
+            setTimeout(() => sendData(device2, updateDevice2), 1000);
+        }
+
+        function startSimulation() {
+            document.getElementById('startBtn').style.display = 'none';
+            document.getElementById('stopBtn').style.display = 'block';
+            log('Simulation started. Sending updates every 5 seconds.');
+            
+            simulationTick(); // initial tick
+            intervalId = setInterval(simulationTick, 5000);
+        }
+
+        function stopSimulation() {
+            document.getElementById('startBtn').style.display = 'block';
+            document.getElementById('stopBtn').style.display = 'none';
+            clearInterval(intervalId);
+            log('Simulation paused.');
+        }
+    </script>
+</body>
+</html>
