@@ -18,8 +18,7 @@ final authStateProvider = StreamProvider<User?>((ref) {
 });
 
 final currentUserIdProvider = Provider<String?>((ref) {
-  // Hackathon quick fix: Force demo user UID for all database streams
-  return 'demo-user-123';
+  return FirebaseAuth.instance.currentUser?.uid;
 });
 
 final userProfileProvider = FutureProvider.autoDispose<UserModel?>((ref) async {
@@ -37,8 +36,8 @@ final netsStreamProvider = StreamProvider.autoDispose<List<NetModel>>((ref) {
 });
 
 final netDetailProvider =
-    StreamProvider.autoDispose.family<NetModel?, String>((ref, netId) {
-  return ref.read(netsRepositoryProvider).netStream(netId);
+    FutureProvider.autoDispose.family<NetModel?, String>((ref, netId) {
+  return ref.read(netsRepositoryProvider).getNet(netId);
 });
 
 // ─── Locations ────────────────────────────────────────────────────────────

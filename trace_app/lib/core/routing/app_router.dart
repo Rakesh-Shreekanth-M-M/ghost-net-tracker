@@ -15,31 +15,46 @@ import '../../features/history/history_screen.dart';
 import '../../features/navigation_screen/navigation_screen.dart';
 import '../../shared/providers/app_providers.dart';
 
-final appRouterProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authStateProvider);
+import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
 
+class GoRouterRefreshStream extends ChangeNotifier {
+  GoRouterRefreshStream(Stream<dynamic> stream) {
+    notifyListeners();
+    _subscription = stream.asBroadcastStream().listen((_) => notifyListeners());
+  }
+
+  late final StreamSubscription _subscription;
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
+  }
+}
+
+final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/splash',
+    refreshListenable: GoRouterRefreshStream(FirebaseAuth.instance.authStateChanges()),
     redirect: (context, state) {
-      // Hackathon quick fix: bypass auth flow securely
-      const isLoggedIn = true;
-      const isLoading = false;
+      final authState = ref.read(authStateProvider);
       final path = state.matchedLocation;
 
-      if (isLoading) return '/splash';
+      // Let the Splash screen natively handle its own display delay and initial routing.
+      if (path == '/splash') {
+        return null; 
+      }
 
-      if (!isLoggedIn) {
-        if (path == '/splash') return '/login';
-        if (path == '/login' || path == '/register') {
-          return null;
-        }
+      final isLoggedIn = authState.valueOrNull != null;
+      final isOnLogin = path == '/login' || path == '/register';
+
+      if (!isLoggedIn && !isOnLogin) {
         return '/login';
       }
-
-      // Logged in — redirect away from auth screens
-      if (path == '/login' || path == '/register' || path == '/splash') {
+      if (isLoggedIn && isOnLogin) {
         return '/dashboard/home';
       }
+      
       return null;
     },
     routes: [
@@ -81,7 +96,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const AddNetScreen(),
       ),
       GoRoute(
-        path: '/nets/:netId',
+        path: '/dashboard/nets/:netId',
         builder: (context, state) {
           final netId = state.pathParameters['netId']!;
           return NetDetailScreen(netId: netId);
@@ -110,12 +125,30 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 });
 
-// ─── Splash Screen ────────────────────────────────────────────────────────
-class SplashScreen extends ConsumerWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends ConsumerState<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      final isLoggedIn = FirebaseAuth.instance.currentUser != null;
+      if (isLoggedIn) {
+        context.go('/dashboard/home');
+      } else {
+        context.go('/login');
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF080E1A),
       body: Center(

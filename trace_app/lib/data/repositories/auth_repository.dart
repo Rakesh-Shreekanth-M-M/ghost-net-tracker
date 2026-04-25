@@ -1,11 +1,11 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/user_model.dart';
 
 class AuthRepository {
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final DatabaseReference _db = FirebaseDatabase.instance.ref();
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   // ─── Current User ─────────────────────────────────────────────────
   User? get currentUser => _auth.currentUser;
@@ -35,7 +35,14 @@ class AuthRepository {
       devices: const [],
     );
 
-    await _db.child('users/${user.userId}').set(user.toJson());
+    await _firestore.collection('users').doc(user.userId).set({
+      'uid': user.userId,
+      'fullName': name,
+      'email': email,
+      'phone': phone,
+      'role': role,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
     return user;
   }
 
@@ -49,9 +56,9 @@ class AuthRepository {
       password: password,
     );
     final uid = cred.user!.uid;
-    final snap = await _db.child('users/$uid').get();
-    if (snap.exists) {
-      return UserModel.fromJson(uid, snap.value as Map<dynamic, dynamic>);
+    final snap = await _firestore.collection('users').doc(uid).get();
+    if (snap.exists && snap.data() != null) {
+      return UserModel.fromJson(uid, snap.data()!);
     }
     // Fallback if user record not in DB
     return UserModel(
@@ -72,14 +79,14 @@ class AuthRepository {
 
   // ─── Get User Profile ─────────────────────────────────────────────
   Future<UserModel?> getUserProfile(String uid) async {
-    final snap = await _db.child('users/$uid').get();
-    if (!snap.exists) return null;
-    return UserModel.fromJson(uid, snap.value as Map<dynamic, dynamic>);
+    final snap = await _firestore.collection('users').doc(uid).get();
+    if (!snap.exists || snap.data() == null) return null;
+    return UserModel.fromJson(uid, snap.data()!);
   }
 
   // ─── Update FCM Token ─────────────────────────────────────────────
   Future<void> updateFcmToken(String uid, String token) async {
-    await _db.child('users/$uid/fcmToken').set(token);
+    await _firestore.collection('users').doc(uid).update({'fcmToken': token});
   }
 }
 

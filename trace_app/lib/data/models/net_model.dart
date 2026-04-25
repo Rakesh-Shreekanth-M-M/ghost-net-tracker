@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 
 class NetModel extends Equatable {
   final String netId;
-  final String userId;
+  final String linkedUserId;
   final String deviceId;
   final String netName;
   final String status; // active | drifting | lost | recovered
@@ -16,7 +16,7 @@ class NetModel extends Equatable {
 
   const NetModel({
     required this.netId,
-    required this.userId,
+    required this.linkedUserId,
     required this.deviceId,
     required this.netName,
     required this.status,
@@ -30,20 +30,31 @@ class NetModel extends Equatable {
   });
 
   factory NetModel.fromJson(String id, Map<dynamic, dynamic> json) {
+    DateTime parseDate(dynamic val) {
+      if (val == null) return DateTime.now();
+      if (val is int) return DateTime.fromMillisecondsSinceEpoch(val);
+      if (val.runtimeType.toString() == 'Timestamp') return val.toDate(); // Cloud Firestore Timestamp
+      return DateTime.now();
+    }
+
+    String getStatus(dynamic lastUpdatedVal) {
+      if (lastUpdatedVal == null) return 'Active';
+      final diff = DateTime.now().difference(parseDate(lastUpdatedVal));
+      if (diff.inHours < 1) return 'Online';
+      if (diff.inHours < 24) return 'Active';
+      return 'Offline';
+    }
+
     return NetModel(
       netId: id,
-      userId: json['userId'] ?? '',
-      deviceId: json['deviceId'] ?? '',
-      netName: json['netName'] ?? 'Unnamed Net',
-      status: json['status'] ?? 'offline',
-      createdAt: json['createdAt'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(json['createdAt'])
-          : DateTime.now(),
-      lastUpdated: json['lastUpdated'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(json['lastUpdated'])
-          : DateTime.now(),
-      netType: (json['metadata'] as Map?)?['type'] ?? 'other',
-      fisheryZone: (json['metadata'] as Map?)?['location'] ?? '',
+      linkedUserId: json['linkedUserId'] ?? json['userId'] ?? '',
+      deviceId: json['deviceId'] ?? json['device_id'] ?? json['id'] ?? 'Unknown',
+      netName: json['name'] ?? json['netName'] ?? json['net_name'] ?? 'Unnamed Net',
+      status: json['status'] ?? getStatus(json['lastUpdated'] ?? json['createdAt']),
+      createdAt: parseDate(json['createdAt']),
+      lastUpdated: parseDate(json['lastUpdated'] ?? json['createdAt']),
+      netType: json['type'] ?? json['netType'] ?? json['net_type'] ?? (json['metadata'] as Map?)?['type'] ?? 'Other',
+      fisheryZone: json['fisheryZone'] ?? (json['metadata'] as Map?)?['location'] ?? '',
       lastLat: (json['lastLat'] as num?)?.toDouble(),
       lastLng: (json['lastLng'] as num?)?.toDouble(),
       lastBattery: json['lastBattery'] as int?,
@@ -52,7 +63,7 @@ class NetModel extends Equatable {
 
   Map<String, dynamic> toJson() {
     return {
-      'userId': userId,
+      'linkedUserId': linkedUserId,
       'deviceId': deviceId,
       'netName': netName,
       'status': status,
@@ -77,7 +88,7 @@ class NetModel extends Equatable {
   }) {
     return NetModel(
       netId: netId,
-      userId: userId,
+      linkedUserId: linkedUserId,
       deviceId: deviceId,
       netName: netName,
       status: status ?? this.status,

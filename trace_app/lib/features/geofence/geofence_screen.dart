@@ -78,8 +78,8 @@ class _GeofenceScreenState extends ConsumerState<GeofenceScreen>
                           .deleteGeofence(gfs[i].geofenceId),
                     ),
                   ),
-            loading: () =>
-                const Center(child: CircularProgressIndicator(color: AppTheme.primary)),
+            loading: () => const Center(
+                child: CircularProgressIndicator(color: AppTheme.primary)),
             error: (e, _) => Center(child: Text('$e')),
           ),
 
@@ -91,9 +91,7 @@ class _GeofenceScreenState extends ConsumerState<GeofenceScreen>
   }
 
   Widget _buildDrawTab(List<NetModel> nets) {
-    final color = _geofenceType == 'safe_zone'
-        ? AppTheme.safe
-        : AppTheme.lost;
+    final color = _geofenceType == 'safe_zone' ? AppTheme.safe : AppTheme.lost;
 
     return Stack(
       children: [
@@ -184,8 +182,7 @@ class _GeofenceScreenState extends ConsumerState<GeofenceScreen>
             children: [
               Expanded(
                 child: GestureDetector(
-                  onTap: () =>
-                      setState(() => _geofenceType = 'safe_zone'),
+                  onTap: () => setState(() => _geofenceType = 'safe_zone'),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     padding: const EdgeInsets.symmetric(vertical: 10),
@@ -225,8 +222,7 @@ class _GeofenceScreenState extends ConsumerState<GeofenceScreen>
               const SizedBox(width: 10),
               Expanded(
                 child: GestureDetector(
-                  onTap: () =>
-                      setState(() => _geofenceType = 'danger_zone'),
+                  onTap: () => setState(() => _geofenceType = 'danger_zone'),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     padding: const EdgeInsets.symmetric(vertical: 10),
@@ -364,7 +360,8 @@ class _GeofenceScreenState extends ConsumerState<GeofenceScreen>
     await ref.read(geofenceRepositoryProvider).createGeofence(
           userId: uid,
           netId: _selectedNetId!,
-          name: '${_selectedNetName ?? "Net"} ${_geofenceType == "safe_zone" ? "Safe" : "Danger"} Zone',
+          name:
+              '${_selectedNetName ?? "Net"} ${_geofenceType == "safe_zone" ? "Safe" : "Danger"} Zone',
           type: _geofenceType,
           coordinates: List.from(_drawingPoints),
           alertsEnabled: true,
@@ -419,9 +416,7 @@ class _GeofenceCard extends StatelessWidget {
   final ValueChanged<bool> onToggle;
   final VoidCallback onDelete;
   const _GeofenceCard(
-      {required this.geofence,
-      required this.onToggle,
-      required this.onDelete});
+      {required this.geofence, required this.onToggle, required this.onDelete});
 
   @override
   Widget build(BuildContext context) {
@@ -469,8 +464,8 @@ class _GeofenceCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
                       color: color.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(6),

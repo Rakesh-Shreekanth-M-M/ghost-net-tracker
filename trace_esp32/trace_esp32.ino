@@ -1,6 +1,7 @@
 #include <Wire.h>
 #include <WiFi.h>
 #include <HTTPClient.h>
+#include <WiFiClientSecure.h>
 #include <ArduinoJson.h>
 #include <TinyGPS++.h>
 #include <Adafruit_MPU6050.h>
@@ -9,7 +10,8 @@
 // WiFi & Backend configuration
 const char* ssid = "WIFI_NAME";
 const char* password = "WIFI_PASSWORD";
-const char* serverUrl = "http://BACKEND_IP:3000/api/location";
+const char* telemetryUrl = "https://us-central1-ghost-net-tracker.cloudfunctions.net/receiveTelemetry";
+const char* alertUrl = "https://us-central1-ghost-net-tracker.cloudfunctions.net/receiveAlert";
 const char* deviceId = "ghost-net-001";
 const char* netName = "Net #001";
 
@@ -94,29 +96,29 @@ void sendDataToServer(bool isAlert) {
     return;
   }
 
+  WiFiClientSecure client;
+  client.setInsecure(); // Bypass SSL verification for ease
+
   HTTPClient http;
-  http.begin(serverUrl);
+  String targetUrl = isAlert ? alertUrl : telemetryUrl;
+  http.begin(client, targetUrl);
   http.addHeader("Content-Type", "application/json");
 
   StaticJsonDocument<512> doc;
   doc["deviceId"] = deviceId;
   
   if (isAlert) {
-    doc["status"] = "alert";
-    doc["alertType"] = "rope_snap";
+    doc["status"] = "CRITICAL_SNAG";
+    doc["action"] = "DEPLOYING_BUOY";
+    doc["jerkForce"] = 3.5; // Example constant or computed
   } else {
-    doc["netName"] = netName;
+    doc["status"] = "SAFE";
     doc["latitude"] = gps.location.isValid() ? gps.location.lat() : lastLat;
     doc["longitude"] = gps.location.isValid() ? gps.location.lng() : lastLng;
     doc["batteryLevel"] = readBatteryLevel();
-    doc["waterDetected"] = true; 
-    doc["ropeStrength"] = mpuFound ? (wireSnapped ? 0 : 95) : 95; 
-    doc["status"] = wireSnapped ? "alert" : "safe";
-    
-    // For ESP32, millis() is often used but standard timestamp is required by backend
-    // Since backend overwrites if missing/can handle it, we'll send a dummy timestamp
-    // Or let the node js append the Date.now(). Let's send a fake one based on millis
-    doc["timestamp"] = 1234567890; 
+    doc["ax"] = 1.0; // Placeholders, in reality parse a.acceleration.x
+    doc["ay"] = 0.0;
+    doc["az"] = 9.8;
   }
 
   String jsonStr;

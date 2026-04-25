@@ -48,39 +48,39 @@ class _AddNetScreenState extends ConsumerState<AddNetScreen>
     if (uid == null) return;
 
     setState(() => _isLoading = true);
+    
+    String sanitizeDeviceId(String input) {
+      return input
+        .replaceAll('.', '-')
+        .replaceAll('#', '-')
+        .replaceAll('\$', '-')
+        .replaceAll('[', '-')
+        .replaceAll(']', '-')
+        .replaceAll('/', '-');
+    }
+    String safeDeviceId = sanitizeDeviceId(_deviceIdCtrl.text.trim());
+
     try {
       await ref.read(netsRepositoryProvider).addNet(
-            userId: uid,
-            deviceId: _deviceIdCtrl.text.trim(),
-            netName: _nameCtrl.text.trim(),
+            name: _nameCtrl.text.trim(),
+            deviceId: safeDeviceId,
             netType: _netType,
             fisheryZone: _zoneCtrl.text.trim(),
           );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.check_circle_rounded, color: AppTheme.safe),
-                SizedBox(width: 10),
-                Text('Net added successfully!'),
-              ],
-            ),
-          ),
-        );
-        context.pop();
+        Navigator.pop(context); // close modal on success
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: AppTheme.lost,
+            content: Text('Failed to add net: ${e.toString()}'),
+            backgroundColor: Colors.red,
           ),
         );
       }
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false); // ALWAYS runs
     }
   }
 
@@ -158,12 +158,22 @@ class _AddNetScreenState extends ConsumerState<AddNetScreen>
                 TraceTextField(
                   id: 'add_device_id',
                   controller: _deviceIdCtrl,
-                  label: 'Device ID (ESP32 MAC)',
-                  hint: 'AA:BB:CC:DD:EE:FF',
+                  label: 'Device ID',
+                  hint: 'Device ID (e.g. ghost-net-001)',
+                  helperText: 'Use the DEVICE_ID from your ESP32 code, not the IP address',
                   prefixIcon: Icons.memory_rounded,
-                  validator: (v) => (v == null || v.isEmpty)
-                      ? 'Enter the device ID printed on your ESP32'
-                      : null,
+                  validator: (v) {
+                    if (v == null || v.isEmpty) {
+                      return 'Enter the device ID printed on your ESP32';
+                    }
+                    if (v.contains('.') && RegExp(r'\d+\.\d+\.\d+\.\d+').hasMatch(v)) {
+                      return 'Please use Device ID like: ghost-net-001, not IP address';
+                    }
+                    if (v.contains('.') || v.contains('#') || v.contains('\$') || v.contains('[') || v.contains(']') || v.contains('/')) {
+                      return 'Device ID cannot contain dots or special characters.\nUse format: ghost-net-001';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: 16),
                 TraceTextField(

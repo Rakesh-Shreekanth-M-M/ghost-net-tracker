@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/net_model.dart';
 import '../../shared/providers/app_providers.dart';
+import '../../data/repositories/nets_repository.dart';
 import '../../shared/widgets/net_status_chip.dart';
 
 class NetListScreen extends ConsumerWidget {
@@ -39,8 +40,8 @@ class NetListScreen extends ConsumerWidget {
         },
         loading: () => _buildLoading(),
         error: (e, st) => Center(
-          child: Text('Error: $e',
-              style: const TextStyle(color: AppTheme.lost)),
+          child:
+              Text('Error: $e', style: const TextStyle(color: AppTheme.lost)),
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -111,7 +112,7 @@ class _NetCard extends ConsumerWidget {
     final color = AppTheme.netStatusColor(net.status);
 
     return GestureDetector(
-      onTap: () => context.push('/nets/${net.netId}'),
+      onTap: () => context.push('/dashboard/nets/${net.netId}'),
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
@@ -162,11 +163,20 @@ class _NetCard extends ConsumerWidget {
                             color: AppTheme.textMuted, size: 12),
                         const SizedBox(width: 4),
                         Text(
-                          net.deviceId.length > 12
-                              ? net.deviceId.substring(0, 12).toUpperCase()
-                              : net.deviceId.toUpperCase(),
+                          net.deviceId.isEmpty ? 'NO ID' : net.deviceId,
                           style: const TextStyle(
                               color: AppTheme.textMuted, fontSize: 11),
+                        ),
+                        const SizedBox(width: 12),
+                        const Icon(Icons.category_rounded,
+                            color: AppTheme.textMuted, size: 12),
+                        const SizedBox(width: 4),
+                        Text(
+                          net.netType.toUpperCase(),
+                          style: const TextStyle(
+                              color: AppTheme.textPrimary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
@@ -203,6 +213,13 @@ class _NetCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 8),
+              IconButton(
+                icon: const Icon(Icons.delete_outline_rounded, color: AppTheme.lost, size: 20),
+                onPressed: () {
+                  ref.read(netsRepositoryProvider)
+                     .deleteNet(net.netId, net.linkedUserId, net.deviceId);
+                },
+              ),
               const Icon(Icons.chevron_right_rounded,
                   color: AppTheme.textMuted),
             ],

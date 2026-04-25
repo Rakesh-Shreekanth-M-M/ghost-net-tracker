@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/alert_model.dart';
@@ -43,9 +42,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
         data: (alerts) {
           final filtered = _filterSeverity == 'all'
               ? alerts
-              : alerts
-                  .where((a) => a.severity == _filterSeverity)
-                  .toList();
+              : alerts.where((a) => a.severity == _filterSeverity).toList();
           if (filtered.isEmpty) return _buildEmpty();
           return ListView.builder(
             padding: const EdgeInsets.all(16),
@@ -124,8 +121,7 @@ class _AlertCardState extends State<_AlertCard>
       vsync: this,
       duration: const Duration(seconds: 2),
     );
-    if (!widget.alert.acknowledged &&
-        widget.alert.severity == 'high') {
+    if (!widget.alert.acknowledged && widget.alert.severity == 'high') {
       _controller.repeat(reverse: true);
     }
   }
@@ -187,7 +183,8 @@ class _AlertCardState extends State<_AlertCard>
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Center(
-                    child: Text(alert.typeIcon, style: const TextStyle(fontSize: 20)),
+                    child: Text(alert.typeIcon,
+                        style: const TextStyle(fontSize: 20)),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -254,8 +251,8 @@ class _AlertCardState extends State<_AlertCard>
                 const SizedBox(width: 4),
                 Text(
                   _timeAgo(alert.timestamp),
-                  style: const TextStyle(
-                      color: AppTheme.textMuted, fontSize: 11),
+                  style:
+                      const TextStyle(color: AppTheme.textMuted, fontSize: 11),
                 ),
                 const Spacer(),
                 if (!alert.acknowledged)

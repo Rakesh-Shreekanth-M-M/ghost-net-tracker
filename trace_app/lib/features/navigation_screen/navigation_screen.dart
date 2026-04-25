@@ -127,16 +127,13 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen>
                           ? {
                               Marker(
                                 markerId: const MarkerId('net'),
-                                position:
-                                    LatLng(loc.latitude, loc.longitude),
-                                icon:
-                                    BitmapDescriptor.defaultMarkerWithHue(
+                                position: LatLng(loc.latitude, loc.longitude),
+                                icon: BitmapDescriptor.defaultMarkerWithHue(
                                   BitmapDescriptor.hueAzure,
                                 ),
                                 infoWindow: InfoWindow(
                                   title: net.netName,
-                                  snippet:
-                                      'Bat: ${loc.batteryLevel}%',
+                                  snippet: 'Bat: ${loc.batteryLevel}%',
                                 ),
                               )
                             }
@@ -157,8 +154,8 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen>
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 20, vertical: 10),
                               decoration: BoxDecoration(
-                                color: AppTheme.lost.withOpacity(
-                                    0.7 + _pulseCtrl.value * 0.3),
+                                color: AppTheme.lost
+                                    .withOpacity(0.7 + _pulseCtrl.value * 0.3),
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: const Row(
@@ -239,9 +236,8 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen>
                     ],
                     // Navigate button
                     ElevatedButton.icon(
-                      onPressed: loc != null
-                          ? () => _launchNavigation(loc)
-                          : null,
+                      onPressed:
+                          loc != null ? () => _launchNavigation(loc) : null,
                       icon: const Icon(Icons.navigation_rounded),
                       label: const Text('Open Navigation'),
                       style: ElevatedButton.styleFrom(
@@ -268,8 +264,7 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen>
         );
       },
       loading: () => const Scaffold(
-        body: Center(
-            child: CircularProgressIndicator(color: AppTheme.primary)),
+        body: Center(child: CircularProgressIndicator(color: AppTheme.primary)),
       ),
       error: (e, _) => Scaffold(
         body: Center(child: Text('$e')),
@@ -312,8 +307,7 @@ class _NavStat extends StatelessWidget {
                 fontWeight: FontWeight.w800,
                 fontSize: 16)),
         Text(label,
-            style: const TextStyle(
-                color: AppTheme.textMuted, fontSize: 11)),
+            style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
       ],
     );
   }

@@ -64,7 +64,10 @@ app.post('/api/location', async (req, res) => {
 
     try {
       if (admin.apps.length) {
-        await admin.database().ref(`alerts/${alertId}`).set(alertData);
+        await admin.firestore().collection('alerts').doc(alertId).set({
+          ...alertData,
+          timestamp: admin.firestore.FieldValue.serverTimestamp()
+        });
       }
       broadcastData({ type: 'alert', data: alertData });
     } catch (e) {
@@ -84,11 +87,11 @@ app.post('/api/location', async (req, res) => {
     if (data.latitude > 13.5 || data.latitude < 12.5 || data.longitude > 81.0 || data.longitude < 79.0) {
       const alertId = `alert_geo_${Date.now()}`;
       if (admin.apps.length) {
-        await admin.database().ref(`alerts/${alertId}`).set({
+        await admin.firestore().collection('alerts').doc(alertId).set({
           deviceId: data.deviceId,
           type: "geofence_breach",
           message: "Net drifting outside safe zone!",
-          timestamp: Date.now(),
+          timestamp: admin.firestore.FieldValue.serverTimestamp(),
           acknowledged: false
         });
       }
@@ -104,9 +107,12 @@ app.post('/api/location', async (req, res) => {
       lastUpdated: data.timestamp
     };
 
-    // Write to Realtime Database
+    // Write to Firestore telemetry collection
     if (admin.apps.length) {
-      await admin.database().ref(`devices/${data.deviceId}`).set(payload);
+      await admin.firestore().collection('telemetry').doc(data.deviceId).set({
+        ...payload,
+        lastUpdated: admin.firestore.FieldValue.serverTimestamp()
+      });
     }
     
     // Broadcast via WS for live map features
@@ -124,9 +130,11 @@ app.get('/api/devices', async (req, res) => {
   if (!admin.apps.length) return res.status(500).json({ error: 'Firebase not initialized' });
   
   try {
-    const snap = await admin.database().ref('devices').once('value');
-    if (!snap.exists()) return res.json({});
-    res.json(snap.val());
+    const snap = await admin.firestore().collection('telemetry').get();
+    if (snap.empty) return res.json({});
+    const map = {};
+    snap.forEach(doc => map[doc.id] = doc.data());
+    res.json(map);
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
@@ -137,9 +145,11 @@ app.get('/api/alerts', async (req, res) => {
   if (!admin.apps.length) return res.status(500).json({ error: 'Firebase not initialized' });
   
   try {
-    const snap = await admin.database().ref('alerts').orderByChild('timestamp').once('value');
-    if (!snap.exists()) return res.json({});
-    res.json(snap.val());
+    const snap = await admin.firestore().collection('alerts').orderBy('timestamp', 'desc').get();
+    if (snap.empty) return res.json({});
+    const map = {};
+    snap.forEach(doc => map[doc.id] = doc.data());
+    res.json(map);
   } catch (e) {
     res.status(500).json({ error: e.message });
   }

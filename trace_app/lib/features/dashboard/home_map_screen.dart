@@ -11,7 +11,6 @@ import '../../shared/providers/live_integration_provider.dart';
 import '../../shared/widgets/net_status_chip.dart';
 import '../../shared/widgets/battery_bar.dart';
 
-
 // ─── Main Screen ──────────────────────────────────────────────────────────
 class HomeMapScreen extends ConsumerStatefulWidget {
   const HomeMapScreen({super.key});
@@ -43,7 +42,7 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
   late AnimationController _zoomAnim;
   late Animation<double> _zoomTransition;
   double _zoomFrom = 1.0;
-  double _zoomTo   = 1.0;
+  double _zoomTo = 1.0;
 
   // Scan-line / grid drift animation
   late AnimationController _gridAnim;
@@ -62,18 +61,22 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
     ).animate(CurvedAnimation(parent: _sheetAnim, curve: Curves.easeOutCubic));
 
     // Each marker gets a slightly different pulse speed
-    _pulse1 = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))
+    _pulse1 = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 1500))
       ..repeat();
-    _pulse2 = AnimationController(vsync: this, duration: const Duration(milliseconds: 2000))
+    _pulse2 = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 2000))
       ..repeat();
-    _pulse3 = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))
+    _pulse3 = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 1200))
       ..repeat();
 
     _zoomAnim = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 300),
     );
-    _zoomTransition = CurvedAnimation(parent: _zoomAnim, curve: Curves.easeOutCubic);
+    _zoomTransition =
+        CurvedAnimation(parent: _zoomAnim, curve: Curves.easeOutCubic);
     _zoomAnim.addListener(() {
       setState(() {
         _zoomLevel = _zoomFrom + (_zoomTo - _zoomFrom) * _zoomTransition.value;
@@ -88,7 +91,6 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
 
   @override
   void dispose() {
-
     _sheetAnim.dispose();
     _pulse1.dispose();
     _pulse2.dispose();
@@ -267,8 +269,8 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
                     nets.isNotEmpty
                         ? '${nets.length} nets tracked'
                         : '3 demo nets tracked',
-                    style:
-                        const TextStyle(color: AppTheme.textMuted, fontSize: 11),
+                    style: const TextStyle(
+                        color: AppTheme.textMuted, fontSize: 11),
                   ),
                 ],
               ),
@@ -309,11 +311,11 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
   // ─── Zoom helpers ──────────────────────────────────────────────────────
   void _animateZoomTo(double target) {
     _zoomFrom = _zoomLevel;
-    _zoomTo   = target.clamp(_zoomMin, _zoomMax);
+    _zoomTo = target.clamp(_zoomMin, _zoomMax);
     _zoomAnim.forward(from: 0);
   }
 
-  void _zoomIn()  => _animateZoomTo(_zoomLevel + _zoomStep);
+  void _zoomIn() => _animateZoomTo(_zoomLevel + _zoomStep);
   void _zoomOut() => _animateZoomTo(_zoomLevel - _zoomStep);
 
   void _locateMe() {
@@ -323,7 +325,8 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
         content: Row(
           children: [
             SizedBox(
-              width: 16, height: 16,
+              width: 16,
+              height: 16,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
                 valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primary),
@@ -357,7 +360,7 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
 
   // ─── FABs ─────────────────────────────────────────────────────────────
   Widget _buildFabs() {
-    final canZoomIn  = _zoomLevel < _zoomMax - 0.01;
+    final canZoomIn = _zoomLevel < _zoomMax - 0.01;
     final canZoomOut = _zoomLevel > _zoomMin + 0.01;
 
     return Column(
@@ -379,7 +382,8 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
               InkWell(
                 key: const Key('zoom_in_fab'),
                 onTap: canZoomIn ? _zoomIn : null,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(14)),
                 child: SizedBox(
                   width: 48,
                   height: 40,
@@ -416,7 +420,8 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
               InkWell(
                 key: const Key('zoom_out_fab'),
                 onTap: canZoomOut ? _zoomOut : null,
-                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(14)),
+                borderRadius:
+                    const BorderRadius.vertical(bottom: Radius.circular(14)),
                 child: SizedBox(
                   width: 48,
                   height: 40,
@@ -482,8 +487,7 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
             padding: EdgeInsets.only(left: 4, bottom: 10),
             child: Row(
               children: [
-                Icon(Icons.radar_rounded,
-                    color: AppTheme.primary, size: 14),
+                Icon(Icons.radar_rounded, color: AppTheme.primary, size: 14),
                 SizedBox(width: 6),
                 Text('ACTIVE TRACKING',
                     style: TextStyle(
@@ -504,7 +508,9 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
               itemBuilder: (context, i) {
                 final device = devices[i];
                 final isLive = device.isLive;
-                final color = !isLive ? Colors.grey : AppTheme.netStatusColor(device.status);
+                final color = !isLive
+                    ? Colors.grey
+                    : AppTheme.netStatusColor(device.status);
                 final ctrl = _pulseForIndex(i);
                 return GestureDetector(
                   onTap: () => _selectDevice(device),
@@ -530,28 +536,31 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
                       children: [
                         Row(
                           children: [
-                            if (isLive) AnimatedBuilder(
-                              animation: ctrl,
-                              builder: (_, __) => Container(
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: color,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: color.withOpacity(
-                                          0.5 * (1 - ctrl.value)),
-                                      blurRadius: 8 + 8 * ctrl.value,
-                                      spreadRadius: 2 * ctrl.value,
-                                    ),
-                                  ],
+                            if (isLive)
+                              AnimatedBuilder(
+                                animation: ctrl,
+                                builder: (_, __) => Container(
+                                  width: 10,
+                                  height: 10,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: color,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: color.withOpacity(
+                                            0.5 * (1 - ctrl.value)),
+                                        blurRadius: 8 + 8 * ctrl.value,
+                                        spreadRadius: 2 * ctrl.value,
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ) else Container(
+                              )
+                            else
+                              Container(
                                 width: 10,
                                 height: 10,
-                                decoration: BoxDecoration(
+                                decoration: const BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: Colors.grey,
                                 ),
@@ -572,13 +581,16 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('${device.latitude.toStringAsFixed(4)}°N  ${device.longitude.toStringAsFixed(4)}°E',
+                            Text(
+                                '${device.latitude.toStringAsFixed(4)}°N  ${device.longitude.toStringAsFixed(4)}°E',
                                 style: const TextStyle(
                                   color: AppTheme.textSecondary,
                                   fontSize: 10,
                                 )),
                             const SizedBox(height: 6),
-                            _StatusPill(status: isLive ? device.status : 'offline', color: color),
+                            _StatusPill(
+                                status: isLive ? device.status : 'offline',
+                                color: color),
                           ],
                         ),
                       ],
@@ -596,7 +608,8 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
   // ─── Device bottom sheet ────────────────────────────────────────────────
   Widget _buildDeviceBottomSheet(LiveDeviceModel device) {
     final isLive = device.isLive;
-    final color = !isLive ? Colors.grey : AppTheme.netStatusColor(device.status);
+    final color =
+        !isLive ? Colors.grey : AppTheme.netStatusColor(device.status);
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
       decoration: BoxDecoration(
@@ -646,13 +659,15 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
                           )),
-                      Text('ID: ${device.deviceId.length > 8 ? device.deviceId.substring(0, 8).toUpperCase() : device.deviceId.toUpperCase()}',
+                      Text(
+                          'ID: ${device.deviceId.length > 8 ? device.deviceId.substring(0, 8).toUpperCase() : device.deviceId.toUpperCase()}',
                           style: const TextStyle(
                               color: AppTheme.textMuted, fontSize: 12)),
                     ],
                   ),
                 ),
-                _StatusPill(status: isLive ? device.status : 'offline', color: color),
+                _StatusPill(
+                    status: isLive ? device.status : 'offline', color: color),
               ],
             ),
             const SizedBox(height: 16),
@@ -684,7 +699,8 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
                 _InfoTile(
                   icon: Icons.access_time_rounded,
                   label: 'Updated',
-                  value: _timeAgo(DateTime.fromMillisecondsSinceEpoch(device.lastUpdated)),
+                  value: _timeAgo(
+                      DateTime.fromMillisecondsSinceEpoch(device.lastUpdated)),
                 ),
               ],
             ),
@@ -706,14 +722,16 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () {
-                       _dismissSheet();
-                       context.push('/navigate/${device.deviceId}');
+                      _dismissSheet();
+                      context.push('/navigate/${device.deviceId}');
                     },
                     icon: const Icon(Icons.navigation_rounded, size: 16),
                     label: const Text('Navigate'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: color,
-                      foregroundColor: isLive && device.status == 'active' ? Colors.black : Colors.white,
+                      foregroundColor: isLive && device.status == 'active'
+                          ? Colors.black
+                          : Colors.white,
                     ),
                   ),
                 ),
@@ -784,9 +802,13 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
 class _OceanMapPainter extends CustomPainter {
   final List<LiveDeviceModel> devices;
   final double gridProgress;
+
   /// 1/zoomLevel — keeps markers constant screen-size while the canvas scales
   final double markerScale;
-  _OceanMapPainter({required this.devices, required this.gridProgress, this.markerScale = 1.0});
+  _OceanMapPainter(
+      {required this.devices,
+      required this.gridProgress,
+      this.markerScale = 1.0});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -864,8 +886,7 @@ class _OceanMapPainter extends CustomPainter {
 
     for (int i = 1; i <= 5; i++) {
       final paint = Paint()
-        ..color =
-            const Color(0xFF004D6D).withOpacity(0.08 + 0.04 * (5 - i))
+        ..color = const Color(0xFF004D6D).withOpacity(0.08 + 0.04 * (5 - i))
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.8;
       canvas.drawCircle(Offset(cx, cy), i * size.width * 0.18, paint);
@@ -917,8 +938,8 @@ class _OceanMapPainter extends CustomPainter {
     path1.moveTo(size.width * 0.75, 0);
     path1.lineTo(size.width * 1.0, 0);
     path1.lineTo(size.width * 1.0, size.height * 0.6);
-    path1.quadraticBezierTo(
-        size.width * 0.88, size.height * 0.65, size.width * 0.82, size.height * 0.5);
+    path1.quadraticBezierTo(size.width * 0.88, size.height * 0.65,
+        size.width * 0.82, size.height * 0.5);
     path1.quadraticBezierTo(
         size.width * 0.79, size.height * 0.35, size.width * 0.75, 0);
     canvas.drawPath(path1, landPaint);
@@ -927,8 +948,8 @@ class _OceanMapPainter extends CustomPainter {
     final path2 = Path();
     path2.moveTo(0, 0);
     path2.lineTo(size.width * 0.12, 0);
-    path2.quadraticBezierTo(
-        size.width * 0.08, size.height * 0.25, size.width * 0.05, size.height * 0.45);
+    path2.quadraticBezierTo(size.width * 0.08, size.height * 0.25,
+        size.width * 0.05, size.height * 0.45);
     path2.lineTo(0, size.height * 0.5);
     canvas.drawPath(path2, landPaint);
     canvas.drawPath(path2, borderPaint);
@@ -941,7 +962,7 @@ class _OceanMapPainter extends CustomPainter {
     for (final device in devices) {
       double nx = (device.longitude - 79.5) / 2.0;
       double ny = 1.0 - ((device.latitude - 12.0) / 2.0);
-      
+
       // Clamp just for visual safety if out of bounds
       if (nx < 0) nx = 0.05;
       if (nx > 1) nx = 0.95;
@@ -950,7 +971,8 @@ class _OceanMapPainter extends CustomPainter {
 
       final x = size.width * nx;
       final y = size.height * ny;
-      final color = !device.isLive ? Colors.grey : AppTheme.netStatusColor(device.status);
+      final color =
+          !device.isLive ? Colors.grey : AppTheme.netStatusColor(device.status);
       _drawSingleMarker(canvas, Offset(x, y), color, markerScale);
     }
   }
@@ -958,26 +980,42 @@ class _OceanMapPainter extends CustomPainter {
   void _drawSingleMarker(Canvas canvas, Offset center, Color color,
       [double scale = 1.0]) {
     // Scale radii/lengths so markers stay constant on-screen while canvas zooms
-    final r1  = 28.0 * scale;
-    final r2  = 40.0 * scale;
-    final rc  = 8.0  * scale;
-    final rw  = 3.0  * scale;
+    final r1 = 28.0 * scale;
+    final r2 = 40.0 * scale;
+    final rc = 8.0 * scale;
+    final rw = 3.0 * scale;
     final arm = 50.0 * scale;
     final gap = 28.0 * scale;
 
     // Outer rings
-    canvas.drawCircle(center, r1,
-        Paint()..color = color.withOpacity(0.15)..style = PaintingStyle.fill);
-    canvas.drawCircle(center, r2,
-        Paint()..color = color.withOpacity(0.08)..style = PaintingStyle.fill);
+    canvas.drawCircle(
+        center,
+        r1,
+        Paint()
+          ..color = color.withOpacity(0.15)
+          ..style = PaintingStyle.fill);
+    canvas.drawCircle(
+        center,
+        r2,
+        Paint()
+          ..color = color.withOpacity(0.08)
+          ..style = PaintingStyle.fill);
 
     // Core dot
-    canvas.drawCircle(center, rc,
-        Paint()..color = color..style = PaintingStyle.fill);
+    canvas.drawCircle(
+        center,
+        rc,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.fill);
 
     // Inner white dot
-    canvas.drawCircle(center, rw,
-        Paint()..color = Colors.white.withOpacity(0.9)..style = PaintingStyle.fill);
+    canvas.drawCircle(
+        center,
+        rw,
+        Paint()
+          ..color = Colors.white.withOpacity(0.9)
+          ..style = PaintingStyle.fill);
 
     // Cross-hair lines
     final linePaint = Paint()

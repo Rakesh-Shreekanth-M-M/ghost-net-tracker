@@ -12,6 +12,7 @@ class TraceTextField extends StatelessWidget {
   final TextInputType? keyboardType;
   final String? Function(String?)? validator;
   final int? maxLines;
+  final String? helperText;
 
   const TraceTextField({
     super.key,
@@ -25,6 +26,7 @@ class TraceTextField extends StatelessWidget {
     this.keyboardType,
     this.validator,
     this.maxLines = 1,
+    this.helperText,
   });
 
   @override
@@ -40,10 +42,12 @@ class TraceTextField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
+        helperText: helperText,
         prefixIcon: prefixIcon != null
             ? Icon(prefixIcon, color: AppTheme.textMuted, size: 18)
             : null,
         suffixIcon: suffixIcon,
+        helperMaxLines: 2,
       ),
     );
   }

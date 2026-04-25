@@ -4,11 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/net_model.dart';
-import '../../data/models/device_location_model.dart';
 import '../../data/repositories/nets_repository.dart';
 import '../../shared/providers/app_providers.dart';
+import '../../shared/providers/live_integration_provider.dart';
 import '../../shared/widgets/net_status_chip.dart';
 
 class NetDetailScreen extends ConsumerWidget {
@@ -32,14 +33,23 @@ class NetDetailScreen extends ConsumerWidget {
         return _NetDetailContent(net: net);
       },
       loading: () => Scaffold(
-        appBar: AppBar(title: const Text('Loading...')),
+        backgroundColor: AppTheme.background,
+        appBar: AppBar(title: const Text('Loading Net...')),
         body: const Center(
           child: CircularProgressIndicator(color: AppTheme.primary),
         ),
       ),
-      error: (e, _) => Scaffold(
+      error: (e, st) => Scaffold(
+        backgroundColor: AppTheme.background,
         appBar: AppBar(title: const Text('Error')),
-        body: Center(child: Text('$e', style: const TextStyle(color: AppTheme.lost))),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Text('Failed to load net data.\n$e', 
+              textAlign: TextAlign.center, 
+              style: const TextStyle(color: AppTheme.lost)),
+          ),
+        ),
       ),
     );
   }
@@ -51,8 +61,16 @@ class _NetDetailContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final locationAsync = ref.watch(deviceLocationProvider(net.deviceId));
-    final loc = locationAsync.value;
+    final liveDevices = ref.watch(liveDevicesProvider).value ?? [];
+    final loc = liveDevices.cast<LiveDeviceModel?>().firstWhere(
+      (d) => d?.deviceId == net.deviceId,
+      orElse: () => null,
+    );
+    
+    final unackAlerts = ref.watch(deviceAlertsProvider(net.deviceId)).value ?? [];
+    final hasAlert = unackAlerts.isNotEmpty;
+    final alertData = hasAlert ? unackAlerts.first : null;
+
     final color = AppTheme.netStatusColor(net.status);
 
     return Scaffold(
@@ -108,6 +126,9 @@ class _NetDetailContent extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
+                if (hasAlert)
+                  _buildAlertBanner(context, ref, alertData!),
+                if (hasAlert) const SizedBox(height: 16),
                 // Status card
                 _buildStatusCard(context, net, loc, color),
                 const SizedBox(height: 16),
@@ -129,7 +150,7 @@ class _NetDetailContent extends ConsumerWidget {
   }
 
   Widget _buildStatusCard(
-      BuildContext context, NetModel net, DeviceLocation? loc, Color color) {
+      BuildContext context, NetModel net, LiveDeviceModel? loc, Color color) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -145,11 +166,25 @@ class _NetDetailContent extends ConsumerWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Status',
-                      style: TextStyle(
-                          color: AppTheme.textMuted, fontSize: 12)),
+                  Row(
+                    children: [
+                      if (loc != null && loc.isLive)
+                        Container(
+                          margin: const EdgeInsets.only(right: 8),
+                          width: 10,
+                          height: 10,
+                          decoration: const BoxDecoration(
+                            color: Colors.greenAccent,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      const Text('Status',
+                          style: TextStyle(
+                              color: AppTheme.textMuted, fontSize: 12)),
+                    ],
+                  ),
                   const SizedBox(height: 6),
-                  NetStatusChip(status: net.status, large: true),
+                  NetStatusChip(status: (loc != null && loc.status == 'CRITICAL_SNAG') ? 'lost' : net.status, large: true),
                 ],
               ),
               if (loc != null)
@@ -205,7 +240,7 @@ class _NetDetailContent extends ConsumerWidget {
                     color: AppTheme.textMuted, size: 14),
                 const SizedBox(width: 8),
                 Text(
-                  'Last updated: ${DateFormat('HH:mm:ss, MMM d').format(loc.timestamp)}',
+                  'Last updated: ${DateFormat('HH:mm:ss, MMM d').format(DateTime.fromMillisecondsSinceEpoch(loc.lastUpdated))}',
                   style: const TextStyle(
                       color: AppTheme.textMuted, fontSize: 12),
                 ),
@@ -217,7 +252,7 @@ class _NetDetailContent extends ConsumerWidget {
     );
   }
 
-  Widget _buildSensorsSection(DeviceLocation loc) {
+  Widget _buildSensorsSection(LiveDeviceModel loc) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -260,12 +295,11 @@ class _NetDetailContent extends ConsumerWidget {
           children: [
             Expanded(
               child: _SensorCard(
-                icon: Icons.water_rounded,
-                label: 'Water',
-                value: loc.waterDetected ? 'Detected' : 'Dry Surface',
-                sub: loc.waterDetected ? 'Submerged' : 'Normal',
-                color:
-                    loc.waterDetected ? AppTheme.primary : AppTheme.textMuted,
+                icon: Icons.speed_rounded,
+                label: 'Accel X',
+                value: '${loc.ax.toStringAsFixed(1)}g',
+                sub: 'Lateral',
+                color: AppTheme.textSecondary,
                 progress: null,
               ),
             ),
@@ -273,9 +307,9 @@ class _NetDetailContent extends ConsumerWidget {
             Expanded(
               child: _SensorCard(
                 icon: Icons.height_rounded,
-                label: 'Altitude',
-                value: '${loc.altitude.toStringAsFixed(1)}m',
-                sub: 'Sea level',
+                label: 'Accel Z',
+                value: '${loc.az.toStringAsFixed(1)}g',
+                sub: 'Vertical',
                 color: AppTheme.textSecondary,
                 progress: null,
               ),
@@ -283,6 +317,47 @@ class _NetDetailContent extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+
+  Widget _buildAlertBanner(BuildContext context, WidgetRef ref, Map<String, dynamic> alertData) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.lost.withOpacity(0.1),
+        border: Border.all(color: AppTheme.lost),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.warning_amber_rounded, color: AppTheme.lost, size: 28),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text('🚨 NET SNAP DETECTED', 
+                    style: TextStyle(color: AppTheme.lost, fontWeight: FontWeight.bold, fontSize: 16)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text('Jerk Force: ${alertData['jerkForce'] ?? 0}g - Immediate retrieval required.',
+              style: const TextStyle(color: AppTheme.textPrimary)),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.lost),
+              onPressed: () async {
+                final id = alertData['id'];
+                await FirebaseFirestore.instance.collection('alerts').doc(id).update({'acknowledged': true});
+              },
+              child: const Text('ACKNOWLEDGE ALERT', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          )
+        ],
+      ),
     );
   }
 
@@ -316,7 +391,7 @@ class _NetDetailContent extends ConsumerWidget {
   }
 
   Widget _buildActions(
-      BuildContext context, NetModel net, DeviceLocation? loc) {
+      BuildContext context, NetModel net, LiveDeviceModel? loc) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -370,14 +445,40 @@ class _NetDetailContent extends ConsumerWidget {
           ),
           TextButton(
             onPressed: () async {
-              Navigator.pop(context);
+              Navigator.pop(context); // Close confirm dialog
               final uid = ref.read(currentUserIdProvider) ?? '';
-              await ref.read(netsRepositoryProvider).deleteNet(
-                    net.netId,
-                    uid,
-                    net.deviceId,
+
+              // Show blocking loading dialog
+              showDialog(
+                context: context,
+                barrierDismissible: false,
+                builder: (context) => const Center(
+                  child: CircularProgressIndicator(color: AppTheme.primary),
+                ),
+              );
+
+              try {
+                // Utilizing the updated Cloud Firestore repository
+                await ref.read(netsRepositoryProvider).deleteNet(
+                      net.netId,
+                      uid,
+                      net.deviceId,
+                    );
+                if (context.mounted) {
+                  Navigator.pop(context); // Pop loading dialog
+                  context.go('/dashboard/nets');
+                }
+              } catch (error) {
+                if (context.mounted) {
+                  Navigator.pop(context); // Pop loading dialog
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Failed to delete net: $error'),
+                      backgroundColor: AppTheme.lost,
+                    ),
                   );
-              if (context.mounted) context.pop();
+                }
+              }
             },
             child: const Text('Remove',
                 style: TextStyle(color: AppTheme.lost)),
@@ -393,9 +494,9 @@ class _NetDetailContent extends ConsumerWidget {
     return AppTheme.lost;
   }
 
-  Color _signalColor(int rssi) {
-    if (rssi >= -60) return AppTheme.safe;
-    if (rssi >= -75) return AppTheme.drifting;
+  Color _signalColor(double signal) {
+    if (signal >= 0.7) return AppTheme.safe;
+    if (signal >= 0.4) return AppTheme.drifting;
     return AppTheme.lost;
   }
 
